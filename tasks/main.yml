@@ -24,7 +24,7 @@
   environment:
     AWS_ACCESS_KEY_ID: "{{ lookup('env','aws_access_key') }}"
     AWS_SECRET_ACCESS_KEY: "{{ lookup('env','aws_secret_key') }}"
-    AWS_SESSION_TOKEN: "{{ lookup('env','aws_session_token') | default('') }}"
+    AWS_SESSION_TOKEN: "{{ lookup('env','aws_session_token') or lookup('env','AWS_SESSION_TOKEN') }}"
   become: true
 
 - name: Pull Device Lifecycle Manager image from ecr
