@@ -51,6 +51,24 @@
     msg: "Docker secret 'p12.password' does not exist."
   when: secret_p12_password.rc != 0
 
+- name: Check for the optional MDM secrets (iOS 27+ erase)
+  command: "docker secret inspect {{ item }}"
+  loop:
+    - "{{ dlm_mdm_credentials_secret }}"
+    - "{{ dlm_mdm_ca_secret }}"
+  register: secret_mdm
+  failed_when: false
+  changed_when: false
+  check_mode: false
+
+- name: Mount the MDM secrets that exist
+  set_fact:
+    dlm_mdm_secrets: >-
+      {{ ([{'secret_name': dlm_mdm_credentials_secret, 'filename': dlm_mdm_credentials_path}]
+          if secret_mdm.results[0].rc == 0 else [])
+         + ([{'secret_name': dlm_mdm_ca_secret, 'filename': dlm_mdm_ca_path}]
+          if secret_mdm.results[1].rc == 0 else []) }}
+
 - name: Deploy the Docker Swarm service
   docker_swarm_service:
     name: "{{ service_name }}"
@@ -81,11 +99,10 @@
       - type: volume
         source: "{{ supervision_volume_name }}"
         target: "{{ supervision_mount_path }}"
-    secrets:
-      - secret_name: "maintenance.internet.authentication"
-        filename: "/tmp/internetInfo"
-      - secret_name: "p12.password"
-        filename: "{{ supervision_mount_path }}/p12_password"
+    secrets: >-
+      {{ [{'secret_name': 'maintenance.internet.authentication', 'filename': '/tmp/internetInfo'},
+          {'secret_name': 'p12.password', 'filename': supervision_mount_path ~ '/p12_password'}]
+         + dlm_mdm_secrets }}
 
 - name: Gather info of Docker Swarm service
   docker_swarm_service_info:
