@@ -28,6 +28,17 @@ dlm_internet_secrets:
 
 dlm_p12_password: ""
 
+# --- MDM erase of iOS 27+ shared devices ---------------------------------------------------------
+# DaaS erases iOS 27+ shared devices through the MDM server, with the credentials in the
+# mdm.credentials Docker Swarm secret (format: docker/README-DOCKER.md in the daas repository). The
+# mdm.ca secret holds the CA of an MDM server certificate that isn't publicly trusted. Both are
+# optional: a secret that doesn't exist on the swarm isn't mounted, and DaaS then reports iOS 27+
+# devices as INTERNAL_DAAS_ERROR instead of erasing them. The paths are the ones DaaS reads by default.
+dlm_mdm_credentials_secret: "mdm.credentials"
+dlm_mdm_credentials_path: "/tmp/mdm_credentials"
+dlm_mdm_ca_secret: "mdm.ca"
+dlm_mdm_ca_path: "/tmp/mdm_ca"
+
 # --- OpenTelemetry (community opentelemetry-spring-boot-starter, OTLP/gRPC) ------------------
 # This role owns the OTel config. OFF by default: the task sets OTEL_SDK_DISABLED=true when
 # disabled (the image also defaults to disabled as a bare-`docker run` safety net). Set
